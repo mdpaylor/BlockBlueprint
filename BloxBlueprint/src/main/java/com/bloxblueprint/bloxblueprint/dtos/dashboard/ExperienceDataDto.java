@@ -55,6 +55,7 @@ public class ExperienceDataDto {
         private long id;
         private String title;
         private Task.TaskPriority priority;
+        private Task.TaskStatus status;
         private int percentageComplete;
     }
 
