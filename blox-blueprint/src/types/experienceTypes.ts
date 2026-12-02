@@ -33,10 +33,18 @@ export type ComponentType = {
     count: number;
 }
 
+export type TaskStatus =
+    | "BACKLOG"
+    | "TODO"
+    | "IN_PROGRESS"
+    | "COMPLETED"
+    | "BLOCKED";
+
 export type TaskBrief = {
     id: number;
     title: string;
     priority: string;
+    status: TaskStatus;
     percentageComplete: number;
 }
 

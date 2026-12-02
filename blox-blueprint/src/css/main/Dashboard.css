@@ -1,5 +1,7 @@
 .dash {
-    min-height: calc(100vh - 66px); /* TODO: Check to see if this is valid */
+    min-height: calc(100vh - 66px);
+    position: relative;
+    isolation: isolate;
     padding: 12px;
     display: flex;
     flex-direction: column;
@@ -9,7 +11,7 @@
 }
 
 .dash-widget {
-    background: #10293E;
+    background: #0a1925;
     border-radius: 12px;
     padding: 10px;
     border: 1px solid var(--dash-border);
@@ -64,17 +66,12 @@
     min-height: 100%;
 }
 
-.dcw-ps-title-section {
-    border-bottom: 1px solid var(--dash-border);
-    font-size: 1.07rem;
-    font-weight: 450;
-    letter-spacing: 0.02em;
-    min-height: 40px;
-    display: flex;
-    align-items: center;
-}
-
 .dcw-ps-root {
+    width: 100%;
+    background: none;
+    border: 0;
+    color: inherit;
+    text-align: left;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -120,7 +117,7 @@
     position: relative;
 }
 
-/* Vertical trunk of the tree */
+
 .dcw-ps-cs-component::before {
     content: "";
     position: absolute;
@@ -135,7 +132,6 @@
     bottom: 50%;
 }
 
-/* Horizontal connector with a dot at its end */
 .dcw-ps-cs-branch {
     position: relative;
     flex-shrink: 0;
@@ -203,23 +199,6 @@
     gap: 10px;
 }
 
-.dcw-tw-title {
-    border-bottom: 1px solid var(--dash-border);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 1.07rem;
-    font-weight: 450;
-    letter-spacing: 0.02em;
-    min-height: 40px;
-}
-
-.dcw-tw-view-all {
-    color: #1677ff;
-    font-size: 0.95rem;
-    cursor: pointer;
-}
-
 .dcw-tw-c-progress-filters {
     width: 100%;
     display: flex;
@@ -232,6 +211,7 @@
 }
 
 .dcw-tw-c-pf-filter {
+    color: inherit;
     padding: 5px 12px;
     border-radius: 6px;
     border: 1px solid transparent;
@@ -320,18 +300,6 @@
     text-align: right;
 }
 
-.dcw-tw-view-tasks-section {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: auto;
-    padding-top: 10px;
-    border-top: 1px solid var(--dash-border);
-    color: #1677ff;
-    cursor: pointer;
-}
-
-/* ---------- Shared widget pieces ---------- */
 .dash-widget-title {
     display: flex;
     justify-content: space-between;
@@ -357,7 +325,6 @@
     font-size: 0.9rem;
 }
 
-/* ---------- Right column (Upcoming Update + Recent Notes) ---------- */
 .dcw-right-column {
     display: flex;
     flex-direction: column;
@@ -457,7 +424,8 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 9px 0;
+    padding: 9px 6px;
+    margin: 0 -6px;
 }
 
 .dcw-rn-note + .dcw-rn-note {
@@ -481,17 +449,6 @@
     flex-shrink: 0;
     color: #ffffff90;
     font-size: 0.85rem;
-}
-
-.dcw-rn-new-note {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: auto;
-    padding-top: 10px;
-    border-top: 1px solid var(--dash-border);
-    color: #1677ff;
-    cursor: pointer;
 }
 
 .dcw-tags {
@@ -528,4 +485,216 @@
 
 .dcw-tags-chip-count {
     color: #ffffffd0;
+}
+
+/* Footer row: create action on the left, "View All >" on the right */
+.dash-widget-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--dash-border);
+}
+
+.dash-widget-footer > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 22px;
+}
+
+.dash-footer-action {
+    gap: 6px;
+    color: #1677ff;
+}
+
+.dash-footer-view-all {
+    gap: 4px;
+    margin-left: auto;
+}
+
+.dash-footer-view-all svg {
+    color: #ffffffa0;
+}
+
+/* Clickable items: task rows, note rows, update card, tag chips */
+.dcw-tw-c-t-task,
+.dcw-rn-note {
+    transition: background-color 0.15s;
+}
+
+.dcw-tw-c-t-task:hover,
+.dcw-rn-note:hover {
+    background: #ffffff08;
+}
+
+a.dcw-uu-card {
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+a.dcw-uu-card:hover {
+    border-color: #1677ff80;
+    background: #ffffff0d;
+}
+
+.dcw-tags-chip {
+    transition: filter 0.15s;
+}
+
+.dcw-tags-chip:hover {
+    filter: brightness(1.25);
+}
+
+.dash a:focus-visible {
+    outline: 2px solid #1677ff;
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+/* Project Structure type rows and top count cards are links too */
+.dcw-ps-cs-component-label,
+.dcw-ps-cs-component-count {
+    transition: color 0.15s, background-color 0.15s;
+}
+
+.dcw-ps-cs-component:hover .dcw-ps-cs-component-label {
+    color: #6ea8ff;
+}
+
+.dcw-ps-cs-component:hover .dcw-ps-cs-component-count {
+    background-color: #ffffff20;
+}
+
+.dash-top-count-widget {
+    transition: border-color 0.15s;
+}
+
+.dash-top-count-widget:hover {
+    border-color: #1677ff80;
+}
+
+/* Loading / empty placeholders inside lists */
+.dcw-tw-c-empty {
+    padding: 10px 5px;
+    border-top: 1px solid var(--dash-border);
+}
+
+.dcw-ps-cs-empty {
+    padding: 8px 0 8px 14px;
+}
+
+/* Blueprint grid background. The grid sits on its own clipped layer and moves
+   with transform (GPU-composited) so .dash itself never clips its widgets. */
+.dash-bg {
+    background: var(--navy);
+}
+
+.dash-bg-grid {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.dash-bg-grid::before {
+    content: "";
+    position: absolute;
+    inset: -32px 0 0 -32px;
+    background:
+        linear-gradient(rgb(16 90 190 / 16%) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(16 90 190 / 16%) 1px, transparent 1px);
+    background-size: 32px 32px;
+    animation: dash-grid-drift 30s linear infinite;
+    will-change: transform;
+}
+
+@keyframes dash-grid-drift {
+    from {
+        transform: translate(0, 0);
+    }
+
+    to {
+        transform: translate(32px, 32px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dash-bg-grid::before {
+        animation: none;
+    }
+}
+
+/* /dashboard placeholder before a project is selected */
+.dash-landing {
+    align-items: center;
+    justify-content: center;
+}
+
+.dash-landing-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 32px 40px;
+    text-align: center;
+    color: #ffffffc0;
+}
+
+.dash-landing-title {
+    font-size: 1.07rem;
+    font-weight: 450;
+    color: #ffffff;
+}
+
+/* Responsive layout (viewport widths include the 250px sidebar) */
+@media (max-width: 1440px) {
+    .dash-center-widgets {
+        flex: none;
+        min-height: 0;
+        grid-template-columns: 1fr 2fr;
+        grid-template-rows: minmax(460px, auto) auto;
+    }
+
+    .dcw-right-column {
+        grid-column: 1 / -1;
+        flex-direction: row;
+    }
+
+    .dcw-right-column > * {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+}
+
+@media (max-width: 1000px) {
+    .dash-top-widgets {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .dash-center-widgets {
+        grid-template-columns: 1fr;
+        grid-template-rows: none;
+    }
+
+    .dcw-project-structure,
+    .dcw-task-widget,
+    .dcw-recent-notes {
+        min-height: 320px;
+    }
+
+    .dcw-right-column {
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 600px) {
+    .dash {
+        padding: 8px;
+    }
+
+    .dash-top-widgets {
+        grid-template-columns: 1fr;
+    }
 }

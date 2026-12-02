@@ -20,6 +20,10 @@ import java.util.stream.Collectors;
 @Service
 @AllArgsConstructor
 public class ExperienceService {
+    // The dashboard's task filters work client-side, so send the top N tasks
+    // of every status rather than the top N overall.
+    private static final int TASK_BRIEFS_PER_STATUS = 7;
+
     private ExperienceRepository experienceRepository;
     private UpdateRepository updateRepository;
 
@@ -119,13 +123,16 @@ public class ExperienceService {
     private List<ExperienceDataDto.TaskBrief> getTaskBriefs(Experience experience) {
         return experience
                 .getTasks().stream()
-                .filter(task -> task.getStatus() != Task.TaskStatus.COMPLETED)
-                .sorted(Comparator.comparingInt(this::getPercentageComplete).reversed())
-                .limit(7)
+                .collect(Collectors.groupingBy(Task::getStatus))
+                .values().stream()
+                .flatMap(tasksWithStatus -> tasksWithStatus.stream()
+                        .sorted(Comparator.comparingInt(this::getPercentageComplete).reversed())
+                        .limit(TASK_BRIEFS_PER_STATUS))
                 .map(task -> ExperienceDataDto.TaskBrief.builder()
                         .id(task.getId())
                         .title(task.getTitle())
                         .priority(task.getPriority())
+                        .status(task.getStatus())
                         .percentageComplete(getPercentageComplete(task))
                         .build())
                 .toList();

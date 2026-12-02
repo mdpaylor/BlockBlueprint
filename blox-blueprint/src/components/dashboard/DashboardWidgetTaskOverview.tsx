@@ -1,35 +1,65 @@
 import { useState } from "react";
-import type { TaskBrief } from "../../types/experienceTypes";
-import { Clock, Plus } from "lucide-react";
+import type { TaskBrief, TaskStatus } from "../../types/experienceTypes";
+import { ChevronRight, Clock, Plus } from "lucide-react";
+import { NavLink } from "react-router-dom";
 
 type DashboardTaskOverviewProps = {
   taskBriefs: TaskBrief[] | undefined;
+  loading: boolean;
 };
 
-const FILTERS = ["All", "To Do", "In Progress", "Done"];
+type TaskFilter = {
+  label: string;
+  statuses: TaskStatus[];
+};
+
+const FILTERS: TaskFilter[] = [
+  {
+    label: "All",
+    statuses: ["IN_PROGRESS", "BLOCKED", "TODO", "BACKLOG", "COMPLETED"],
+  },
+  { label: "To Do", statuses: ["TODO", "BACKLOG"] },
+  { label: "In Progress", statuses: ["IN_PROGRESS", "BLOCKED"] },
+  { label: "Done", statuses: ["COMPLETED"] },
+];
+
+const MAX_VISIBLE_TASKS = 7;
+
+// Unfinished work first, then by progress.
+function compareTasks(a: TaskBrief, b: TaskBrief): number {
+  const aDone = a.status === "COMPLETED";
+  const bDone = b.status === "COMPLETED";
+  if (aDone !== bDone) return aDone ? 1 : -1;
+  return b.percentageComplete - a.percentageComplete;
+}
 
 function DashboardWidgetTaskOverview({
   taskBriefs,
+  loading,
 }: DashboardTaskOverviewProps) {
-  // TODO: Visual only for now. TaskBrief has no status field, so filtering
-  // requires adding status to the server's ExperienceDataDto.TaskBrief.
-  const [activeFilter, setActiveFilter] = useState<string>("All");
+  const [activeFilter, setActiveFilter] = useState<TaskFilter>(FILTERS[0]);
+
+  const visibleTasks = (taskBriefs ?? [])
+    .filter((task) => activeFilter.statuses.includes(task.status))
+    .sort(compareTasks)
+    .slice(0, MAX_VISIBLE_TASKS);
 
   return (
     <div className="dcw-task-widget dash-widget">
-      <div className="dcw-tw-title">
+      <div className="dash-widget-title">
         <span>Tasks Overview</span>
-        <span className="dcw-tw-view-all">View All</span>
       </div>
       <div className="dcw-tw-c-progress-filters">
         {FILTERS.map((filter) => (
-          <div
-            key={filter}
+          <button
+            type="button"
+            key={filter.label}
             className={`dcw-tw-c-pf-filter${activeFilter === filter ? " active" : ""}`}
+            aria-pressed={activeFilter === filter}
             onClick={() => setActiveFilter(filter)}
           >
-            {filter}
-          </div>
+            {filter.label}
+          </button>
         ))}
       </div>
       <div className="dcw-tw-content">
@@ -38,8 +68,14 @@ function DashboardWidgetTaskOverview({
           <span>Progress</span>
         </div>
         <div className="dcw-tw-c-tasks">
-          {taskBriefs &&
-            taskBriefs.map(({ id, title, priority, percentageComplete }) => {
+          {loading ? (
+            <span className="dash-empty-text dcw-tw-c-empty">Loading…</span>
+          ) : visibleTasks.length === 0 ? (
+            <span className="dash-empty-text dcw-tw-c-empty">
+              No tasks to show
+            </span>
+          ) : (
+            visibleTasks.map(({ id, title, priority, percentageComplete }) => {
               const priorityColor =
                 priority === "HIGH"
                   ? "#FF0000"
@@ -48,7 +84,11 @@ function DashboardWidgetTaskOverview({
                     : "#0000FF";
 
               return (
-                <div className="dcw-tw-c-t-task dcw-tw-c-columns" key={id}>
+                <NavLink
+                  to={`../tasks/${id}`}
+                  className="dcw-tw-c-t-task dcw-tw-c-columns"
+                  key={id}
+                >
                   <div className="dcw-tw-c-t-t-title-section">
                     <div className="dcw-tw-c-t-t-ts-status-icon">
                       <Clock color={priorityColor} size={18} />
@@ -78,14 +118,21 @@ function DashboardWidgetTaskOverview({
                       {percentageComplete}%
                     </span>
                   </div>
-                </div>
+                </NavLink>
               );
-            })}
+            })
+          )}
         </div>
       </div>
-      <div className="dcw-tw-view-tasks-section">
-        <Plus size={18} />
-        <span>New Task</span>
+      <div className="dash-widget-footer">
+        <NavLink to="../tasks/new" className="dash-footer-action">
+          <Plus size={18} />
+          <span>New Task</span>
+        </NavLink>
+        <NavLink to="../tasks" className="dash-footer-view-all">
+          <span>View All</span>
+          <ChevronRight size={20} strokeWidth={2} />
+        </NavLink>
       </div>
     </div>
   );

@@ -1,24 +1,29 @@
 import { Plus } from "lucide-react";
+import { NavLink } from "react-router-dom";
 import type { TagBrief } from "../../types/experienceTypes";
 
 type DashboardTagsProps = {
   tags: TagBrief[] | undefined;
+  loading: boolean;
 };
 
-function DashboardWidgetTags({ tags }: DashboardTagsProps) {
+function DashboardWidgetTags({ tags, loading }: DashboardTagsProps) {
   return (
     <div className="dcw-tags dash-widget">
       <div className="dash-widget-title">
         <span>Tags</span>
-        <span className="dash-link">
+        <NavLink to="../tags/new" className="dash-link">
           <Plus size={16} />
           Add Tag
-        </span>
+        </NavLink>
       </div>
       <div className="dcw-tags-list">
-        {tags && tags.length > 0 ? (
+        {loading ? (
+          <span className="dash-empty-text">Loading…</span>
+        ) : tags && tags.length > 0 ? (
           tags.map(({ id, title, color, useCount }) => (
-            <div
+            <NavLink
+              to={`../tasks?tag=${id}`}
               className="dcw-tags-chip"
               key={id}
               style={{
@@ -29,7 +34,7 @@ function DashboardWidgetTags({ tags }: DashboardTagsProps) {
             >
               <span>{title}</span>
               <span className="dcw-tags-chip-count">{useCount}</span>
-            </div>
+            </NavLink>
           ))
         ) : (
           <span className="dash-empty-text">No tags yet</span>

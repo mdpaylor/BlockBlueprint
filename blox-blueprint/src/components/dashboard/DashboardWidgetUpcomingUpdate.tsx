@@ -1,9 +1,11 @@
 import { ChevronRight, Rocket } from "lucide-react";
+import { NavLink } from "react-router-dom";
 import type { NextUpdate } from "../../types/experienceTypes";
 import { formatDate } from "../../utils/formatDate";
 
 type DashboardUpcomingUpdateProps = {
   nextUpdate: NextUpdate | null;
+  loading: boolean;
 };
 
 const STATUS_DISPLAY: Record<string, { label: string; color: string }> = {
@@ -13,6 +15,7 @@ const STATUS_DISPLAY: Record<string, { label: string; color: string }> = {
 
 function DashboardWidgetUpcomingUpdate({
   nextUpdate,
+  loading,
 }: DashboardUpcomingUpdateProps) {
   const status = nextUpdate
     ? (STATUS_DISPLAY[nextUpdate.status] ?? {
@@ -25,11 +28,9 @@ function DashboardWidgetUpcomingUpdate({
     <div className="dcw-upcoming-update dash-widget">
       <div className="dash-widget-title">
         <span>Upcoming Update</span>
-        <span className="dash-link">View All</span>
       </div>
-      <div className="dcw-uu-card">
-        {nextUpdate && status ? (
-          <>
+      {nextUpdate && status ? (
+        <NavLink to={`../updates/${nextUpdate.id}`} className="dcw-uu-card">
             <div className="dcw-uu-c-heading">
               <span className="dcw-uu-c-title">
                 v{nextUpdate.version} – {nextUpdate.title}
@@ -58,15 +59,18 @@ function DashboardWidgetUpcomingUpdate({
               strokeWidth={1}
               className="dcw-uu-c-decoration"
             />
-          </>
-        ) : (
-          <span className="dash-empty-text">No upcoming updates</span>
-        )}
-      </div>
-      <div className="dcw-uu-roadmap">
+        </NavLink>
+      ) : (
+        <div className="dcw-uu-card">
+          <span className="dash-empty-text">
+            {loading ? "Loading…" : "No upcoming updates"}
+          </span>
+        </div>
+      )}
+      <NavLink to="../updates" className="dcw-uu-roadmap">
         <span>View Update Roadmap</span>
         <ChevronRight size={20} strokeWidth={2} className="dcw-uu-roadmap-chevron" />
-      </div>
+      </NavLink>
     </div>
   );
 }

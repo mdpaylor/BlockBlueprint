@@ -1,10 +1,13 @@
 import { type LucideIcon } from "lucide-react";
+import { NavLink } from "react-router-dom";
 
 type DashboardWidgetProps = {
   icon: LucideIcon;
   color: string;
   title: string;
-  count: number;
+  // null while the dashboard data is loading
+  count: number | null;
+  to: string;
 };
 
 function DashboardWidgetCount({
@@ -12,9 +15,10 @@ function DashboardWidgetCount({
   color,
   title,
   count,
+  to,
 }: DashboardWidgetProps) {
   return (
-    <div className="dash-top-count-widget dash-widget">
+    <NavLink to={to} className="dash-top-count-widget dash-widget">
       <div
         className="dash-top-count-widget-icon"
         style={{ backgroundColor: `${color}28` }}
@@ -23,9 +27,9 @@ function DashboardWidgetCount({
       </div>
       <div className="dash-top-count-widget-text">
         {title}
-        <span>{count}</span>
+        <span>{count ?? "–"}</span>
       </div>
-    </div>
+    </NavLink>
   );
 }
 

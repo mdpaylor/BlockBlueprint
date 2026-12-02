@@ -5,6 +5,7 @@ import AuthModal from "./components/authentication/AuthModal";
 import MainLayout from "./layouts/MainLayout";
 import ExperienceLayout from "./layouts/ExperienceLayout";
 import Dashboard from "./pages/Dashboard";
+import DashboardLanding from "./pages/DashboardLanding";
 
 function App() {
   return (
@@ -16,7 +17,7 @@ function App() {
         </Route>
 
         <Route element={<MainLayout />}>
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/dashboard" element={<DashboardLanding />} />
 
           <Route path="/experiences/:experienceId" element={<ExperienceLayout />}>
             <Route path="dashboard" element={<Dashboard />} />

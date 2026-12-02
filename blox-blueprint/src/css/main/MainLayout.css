@@ -263,6 +263,9 @@
   border: 1px solid #1c3152;
   border-radius: 8px;
   text-decoration: none;
+}
+
+.main-project-settings {
   cursor: pointer;
 }
 
