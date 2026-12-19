@@ -2,19 +2,25 @@ package com.bloxblueprint.bloxblueprint.services.experience;
 
 import com.bloxblueprint.bloxblueprint.dtos.dashboard.ExperienceBriefDto;
 import com.bloxblueprint.bloxblueprint.dtos.dashboard.ExperienceDataDto;
+import com.bloxblueprint.bloxblueprint.dtos.experience.ExperienceDto;
+import com.bloxblueprint.bloxblueprint.dtos.experience.ExperienceRequestDto;
+import com.bloxblueprint.bloxblueprint.dtos.experience.ExperienceRow;
 import com.bloxblueprint.bloxblueprint.entities.*;
 import com.bloxblueprint.bloxblueprint.repositories.ExperienceRepository;
 import com.bloxblueprint.bloxblueprint.repositories.UpdateRepository;
+import com.bloxblueprint.bloxblueprint.repositories.UserRepository;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -26,17 +32,116 @@ public class ExperienceService {
 
     private ExperienceRepository experienceRepository;
     private UpdateRepository updateRepository;
+    private UserRepository userRepository;
 
-    public ExperienceDataDto getExperienceDashboardDataById(long experienceId) {
-        Optional<Experience> experienceOptional  = experienceRepository.findById(experienceId);
+    // ---------- Experiences page (CRUD) ----------
 
-        if (experienceOptional.isEmpty())
-            return null;
+    /**
+     * Experience cards for the user, optionally filtered and sorted.
+     *
+     * @param search matches title or description, case-insensitive; null/blank = all
+     * @param status only experiences with this status; null = all
+     * @param sort   "updated" (default, newest first), "title" (A–Z) or "created" (newest first)
+     */
+    public List<ExperienceDto> getExperiences(
+            String username,
+            String search,
+            Experience.ExperienceStatus status,
+            String sort
+    ) {
+        List<ExperienceRow> rows = experienceRepository.findExperienceRowsByUsername(username);
+        Map<Long, String> versions = latestReleasedVersions(
+                rows.stream().map(ExperienceRow::id).toList());
 
-        Experience experience = experienceOptional.get();
+        String query = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
 
+        return rows.stream()
+                .filter(row -> status == null || row.status() == status)
+                .filter(row -> query.isEmpty() || matches(row, query))
+                .map(row -> toDto(row, versions.get(row.id())))
+                .sorted(comparatorFor(sort))
+                .toList();
+    }
+
+    public ExperienceDto getExperience(Experience experience) {
+        ExperienceRow row = experienceRepository
+                .findExperienceRowById(experience.getId())
+                .orElseThrow();
+
+        return toDto(row, latestReleasedVersions(List.of(row.id())).get(row.id()));
+    }
+
+    public ExperienceDto createExperience(String username, ExperienceRequestDto request) {
+        User user = userRepository
+                .findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        Experience experience = new Experience();
+        experience.setUser(user);
+        experience.setTitle(request.title().trim());
+        experience.setDescription(request.description());
+        experience.setImageUrl(request.imageUrl());
+        experience.setStatus(request.status() != null
+                ? request.status()
+                : Experience.ExperienceStatus.PLANNED);
+
+        return getExperience(experienceRepository.save(experience));
+    }
+
+    public ExperienceDto updateExperience(Experience experience, ExperienceRequestDto request) {
+        experience.setTitle(request.title().trim());
+        experience.setDescription(request.description());
+        experience.setImageUrl(request.imageUrl());
+        if (request.status() != null)
+            experience.setStatus(request.status());
+
+        return getExperience(experienceRepository.saveAndFlush(experience));
+    }
+
+    /** Deletes the experience; the database cascades to everything under it (V2 migration). */
+    public void deleteExperience(Experience experience) {
+        experienceRepository.delete(experience);
+    }
+
+    private static boolean matches(ExperienceRow row, String query) {
+        return row.title().toLowerCase(Locale.ROOT).contains(query)
+                || (row.description() != null
+                    && row.description().toLowerCase(Locale.ROOT).contains(query));
+    }
+
+    private static Comparator<ExperienceDto> comparatorFor(String sort) {
+        if ("title".equalsIgnoreCase(sort))
+            return Comparator.comparing(ExperienceDto::title, String.CASE_INSENSITIVE_ORDER);
+
+        if ("created".equalsIgnoreCase(sort))
+            return Comparator.comparing(ExperienceDto::createdAt).reversed();
+
+        return Comparator.comparing(ExperienceDto::lastUpdated).reversed();
+    }
+
+    private static ExperienceDto toDto(ExperienceRow row, String currentVersion) {
+        return new ExperienceDto(
+                row.id(),
+                row.title(),
+                row.description(),
+                row.imageUrl(),
+                row.status(),
+                currentVersion,
+                row.createdAt(),
+                row.updatedAt() != null ? row.updatedAt() : row.createdAt(),
+                row.componentCount(),
+                row.taskCount(),
+                row.updateCount(),
+                row.tagCount()
+        );
+    }
+
+    // ---------- Dashboard ----------
+
+    /** Dashboard data for an experience the caller has already been checked to own. */
+    public ExperienceDataDto getExperienceDashboardData(Experience experience) {
         return ExperienceDataDto.builder()
-                .id(experienceId)
+                .id(experience.getId())
                 .title(experience.getTitle())
                 .liveUpdate(getLiveUpdate(experience))
                 .componentCount(experience.getComponents().size())
@@ -57,18 +162,8 @@ public class ExperienceService {
         if (briefs.isEmpty())
             return briefs;
 
-        List<Long> experienceIds = briefs.stream().map(ExperienceBriefDto::id).toList();
-
-        Map<Long, String> latestVersionByExperienceId = updateRepository
-                .findReleasedUpdateInfoByExperienceIds(experienceIds)
-                .stream()
-                .collect(Collectors.groupingBy(
-                        row -> (Long) row[0],
-                        Collectors.collectingAndThen(
-                                Collectors.maxBy(Comparator.comparing(row -> (LocalDateTime) row[2])),
-                                maxRow -> maxRow.map(row -> (String) row[1]).orElse(null)
-                        )
-                ));
+        Map<Long, String> latestVersionByExperienceId = latestReleasedVersions(
+                briefs.stream().map(ExperienceBriefDto::id).toList());
 
         return briefs.stream()
                 .map(brief -> new ExperienceBriefDto(
@@ -77,6 +172,27 @@ public class ExperienceService {
                         latestVersionByExperienceId.get(brief.id())
                 ))
                 .toList();
+    }
+
+    /**
+     * Version of the most recently released update for each experience.
+     * Experiences with no released update are absent from the map.
+     */
+    private Map<Long, String> latestReleasedVersions(List<Long> experienceIds) {
+        if (experienceIds.isEmpty())
+            return Map.of();
+
+        return updateRepository
+                .findReleasedUpdateInfoByExperienceIds(experienceIds)
+                .stream()
+                .filter(row -> row[2] != null)
+                .collect(Collectors.groupingBy(
+                        row -> (Long) row[0],
+                        Collectors.collectingAndThen(
+                                Collectors.maxBy(Comparator.comparing(row -> (LocalDateTime) row[2])),
+                                maxRow -> maxRow.map(row -> (String) row[1]).orElse(null)
+                        )
+                ));
     }
 
     private int getTasksInProgressCount(Experience experience) {
