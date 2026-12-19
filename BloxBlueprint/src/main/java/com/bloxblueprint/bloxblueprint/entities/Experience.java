@@ -28,6 +28,13 @@ public class Experience {
     @Column(name = "description")
     private String description;
 
+    @Column(name = "image_url")
+    private String imageUrl;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status")
+    private ExperienceStatus status;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false, nullable = false)
     private LocalDateTime createdAt;
@@ -57,4 +64,8 @@ public class Experience {
 
     @OneToMany(mappedBy = "experience")
     private Set<Tag> tags = new HashSet<>();
+
+    public enum ExperienceStatus {
+        PLANNED, IN_PROGRESS, LIVE
+    }
 }
