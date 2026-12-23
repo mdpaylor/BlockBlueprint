@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import dashboardSidebar from "../../assets/blox_dashboard_sidebar.png";
-import useGetActiveExperience from "../../hooks/useGetActiveExperience";
+import { useExperience } from "../../context/ExperienceContext";
 
 type SidebarOption = {
   title: string;
@@ -22,7 +22,7 @@ type SidebarOption = {
 };
 
 function MainSidebar() {
-  const activeExperience = useGetActiveExperience();
+  const { activeExperience } = useExperience();
   const dashboardPath = activeExperience
     ? `/experiences/${activeExperience.id}/dashboard`
     : "/dashboard";
@@ -38,7 +38,7 @@ function MainSidebar() {
     },
     {
       title: "Experiences",
-      path: `/experiences${experiencePath}/experiences`,
+      path: "/experiences",
       icon: Gamepad2,
     },
     {

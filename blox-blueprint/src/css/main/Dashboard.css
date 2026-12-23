@@ -584,48 +584,6 @@ a.dcw-uu-card:hover {
     padding: 8px 0 8px 14px;
 }
 
-/* Blueprint grid background. The grid sits on its own clipped layer and moves
-   with transform (GPU-composited) so .dash itself never clips its widgets. */
-.dash-bg {
-    background: var(--navy);
-}
-
-.dash-bg-grid {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    overflow: hidden;
-    pointer-events: none;
-}
-
-.dash-bg-grid::before {
-    content: "";
-    position: absolute;
-    inset: -32px 0 0 -32px;
-    background:
-        linear-gradient(rgb(16 90 190 / 16%) 1px, transparent 1px),
-        linear-gradient(90deg, rgb(16 90 190 / 16%) 1px, transparent 1px);
-    background-size: 32px 32px;
-    animation: dash-grid-drift 30s linear infinite;
-    will-change: transform;
-}
-
-@keyframes dash-grid-drift {
-    from {
-        transform: translate(0, 0);
-    }
-
-    to {
-        transform: translate(32px, 32px);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .dash-bg-grid::before {
-        animation: none;
-    }
-}
-
 /* /dashboard placeholder before a project is selected */
 .dash-landing {
     align-items: center;
@@ -646,6 +604,38 @@ a.dcw-uu-card:hover {
     font-size: 1.07rem;
     font-weight: 450;
     color: #ffffff;
+}
+
+.dash-landing-link {
+    margin-top: 6px;
+}
+
+.dash-landing-retry {
+    padding: 0;
+    background: none;
+    border: 0;
+}
+
+.dash-landing-retry:focus-visible {
+    outline: 2px solid #1677ff;
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+.dash-landing-spinner {
+    animation: dash-landing-spin 1s linear infinite;
+}
+
+@keyframes dash-landing-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dash-landing-spinner {
+        animation: none;
+    }
 }
 
 /* Responsive layout (viewport widths include the 250px sidebar) */

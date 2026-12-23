@@ -1,0 +1,930 @@
+/* The page is exactly the viewport height (minus the 66px navbar) so the header
+   and toolbar stay put and only .exp-scroll scrolls. */
+.exp {
+    height: calc(100dvh - 66px);
+    position: relative;
+    isolation: isolate;
+    --exp-pad: 24px;
+    padding: var(--exp-pad);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+
+    --exp-border: #ffffff1f;
+    --exp-surface: #0a1925;
+    --exp-input-bg: #071833;
+    --exp-input-border: #ffffff26;
+}
+
+/* Calmer version of the shared grid background: a soft blue glow at the top,
+   and the grid dimmed and faded out so it only shows faintly at the edges. */
+.exp.page-bg {
+    background:
+        radial-gradient(ellipse 80% 50% at 15% 0%, rgb(22 80 180 / 18%), transparent 70%),
+        #030c22;
+}
+
+.exp .page-bg-grid {
+    opacity: 0.45;
+    -webkit-mask-image: radial-gradient(ellipse 90% 80% at 80% 100%, black, transparent 80%);
+    mask-image: radial-gradient(ellipse 90% 80% at 80% 100%, black, transparent 80%);
+}
+
+.exp a:focus-visible,
+.exp button:focus-visible,
+.exp-dialog button:focus-visible {
+    outline: 2px solid #1677ff;
+    outline-offset: 2px;
+}
+
+/* Header strip: a second grid layer that fills from the page's top edge down to
+   the divider. It is pushed out by the page padding so its origin matches the
+   page grid, which keeps the lines aligned and the drift in sync. */
+.exp .exp-header-grid {
+    inset: calc(-1 * var(--exp-pad)) calc(-1 * var(--exp-pad)) 0;
+    opacity: 0.45;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+/* Header, with a divider underneath */
+.exp-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--exp-border);
+}
+
+.exp-header-icon {
+    width: 62px;
+    height: 62px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    color: #4594ff;
+    background: linear-gradient(145deg, #12366e, #0a1f42);
+    border: 1px solid #1677ff4d;
+    border-radius: 14px;
+}
+
+.exp-header-icon svg {
+    width: 34px;
+    height: 34px;
+}
+
+.exp-header-text h1 {
+    margin: 0;
+    font-size: 2.2rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.exp-header-text p {
+    margin: 6px 0 0;
+    color: #ffffffc0;
+    font-size: 1.05rem;
+}
+
+.exp-new-button {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 22px;
+    color: #ffffff;
+    background: #1677ff;
+    border: 0;
+    border-radius: 10px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgb(22 119 255 / 30%);
+    transition: background-color 0.15s;
+}
+
+.exp-new-button svg {
+    width: 20px;
+    height: 20px;
+}
+
+.exp-new-button:hover {
+    background: #3b8bff;
+}
+
+/* Toolbar: a plain row, no panel behind it */
+.exp-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.exp-count {
+    margin-right: auto;
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.exp-search {
+    width: min(340px, 100%);
+    min-height: 40px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #94a3b8;
+    background: #071833;
+    border: 1px solid var(--exp-input-border);
+    border-radius: 8px;
+}
+
+.exp-search:focus-within {
+    border-color: #1677ff;
+    box-shadow: 0 0 0 2px rgb(22 119 255 / 15%);
+}
+
+.exp-search input {
+    min-width: 0;
+    flex: 1;
+    color: #ffffff;
+    background: transparent;
+    border: 0;
+    outline: none;
+    font: inherit;
+}
+
+.exp-search input::placeholder {
+    color: #7c8aa0;
+}
+
+/* Native select with our own chevron (and optional leading icon) */
+.exp-select {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 150px;
+}
+
+.exp-select--sort {
+    min-width: 180px;
+}
+
+.exp-select select {
+    width: 100%;
+    min-height: 40px;
+    padding: 0 38px 0 14px;
+    color: #ffffff;
+    background: #071833;
+    border: 1px solid var(--exp-input-border);
+    border-radius: 8px;
+    font: inherit;
+    appearance: none;
+    color-scheme: dark;
+    cursor: pointer;
+}
+
+.exp-select--sort select {
+    padding-left: 42px;
+}
+
+.exp-select select:focus-visible {
+    outline: none;
+    border-color: #1677ff;
+    box-shadow: 0 0 0 2px rgb(22 119 255 / 15%);
+}
+
+.exp-select option {
+    background: #071833;
+}
+
+.exp-select-icon,
+.exp-select-chevron {
+    position: absolute;
+    color: #cbd5e1;
+    pointer-events: none;
+}
+
+.exp-select-icon {
+    left: 14px;
+}
+
+.exp-select-chevron {
+    right: 12px;
+}
+
+.exp-view-toggle {
+    padding: 3px;
+    display: flex;
+    gap: 3px;
+    background: #071833;
+    border: 1px solid var(--exp-input-border);
+    border-radius: 8px;
+}
+
+.exp-view-toggle button {
+    width: 36px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    color: #94a3b8;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.exp-view-toggle button:hover {
+    color: #ffffff;
+}
+
+.exp-view-toggle button[aria-pressed="true"] {
+    color: #6ea8ff;
+    background: #1677ff26;
+    border-color: #1677ff;
+}
+
+/* Scrolling region for the cards. It is pulled out over the flex gap above and
+   the page padding on the other sides, then padded back by the same amount, so
+   the active card's glow and focus outlines aren't clipped and the scrollbar
+   sits at the page's right edge. */
+.exp-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin: -20px calc(-1 * var(--exp-pad)) calc(-1 * var(--exp-pad));
+    padding: 20px var(--exp-pad) var(--exp-pad);
+    scrollbar-width: thin;
+    scrollbar-color: #24406b transparent;
+}
+
+/* Grid / list containers */
+.exp-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.exp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.exp-grid.refreshing,
+.exp-list.refreshing {
+    opacity: 0.6;
+    transition: opacity 0.15s;
+}
+
+/* Card */
+.exp-card {
+    position: relative;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    /* Solid (no transparency) so the page grid never shows through */
+    background: linear-gradient(160deg, #122036, #0a1528);
+    border: 1px solid var(--exp-border);
+    border-radius: 14px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.exp-card:hover {
+    border-color: #1677ff80;
+}
+
+.exp-card.active {
+    background: linear-gradient(160deg, #0f2a57, #0a1a38);
+    border-color: #3b8bff;
+    box-shadow:
+        0 0 0 1px #3b8bff,
+        0 0 24px rgb(22 119 255 / 50%);
+}
+
+/* Keep an open menu above neighbouring cards */
+.exp-card.menu-open {
+    z-index: 5;
+}
+
+.exp-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    min-width: 0;
+}
+
+.exp-card-thumb {
+    width: 88px;
+    height: 88px;
+    flex-shrink: 0;
+    overflow: hidden;
+    background: var(--exp-input-bg);
+    border: 1px solid var(--exp-border);
+    border-radius: 12px;
+}
+
+.exp-card-thumb img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.exp-card-thumb-fallback {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    color: #4594ff;
+    background:
+        radial-gradient(circle at 30% 20%, rgb(22 119 255 / 30%), transparent 65%),
+        linear-gradient(135deg, #0f3266, #071833);
+}
+
+.exp-card-heading {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.exp-card-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.exp-card-title {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 1.3rem;
+    font-weight: 600;
+}
+
+/* Stretch the title link over the whole card */
+.exp-card-title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: 14px;
+}
+
+.exp-badge {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 10px;
+    border: 1px solid;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.exp-badge-current {
+    color: #6ea8ff;
+    background: #1677ff26;
+    border-color: #1677ffb0;
+}
+
+.exp-card-menu {
+    position: relative;
+    z-index: 2;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.exp-card-menu-button {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    color: #ffffffc0;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.exp-card-menu-button:hover,
+.exp-card-menu-button[aria-expanded="true"] {
+    color: #ffffff;
+    background: #ffffff14;
+}
+
+.exp-card-menu-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    min-width: 140px;
+    padding: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: #071833;
+    border: 1px solid #243b5f;
+    border-radius: 8px;
+    box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
+}
+
+.exp-card-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    color: #ffffff;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.exp-card-menu-item:hover {
+    background: rgb(22 119 255 / 15%);
+}
+
+.exp-card-menu-item.danger {
+    color: #f87171;
+}
+
+.exp-card-menu-item.danger:hover {
+    background: #ef444426;
+}
+
+.exp-card-description {
+    margin: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    color: #ffffffc8;
+    font-size: 0.95rem;
+    line-height: 1.45;
+}
+
+.exp-card-description-empty {
+    color: #ffffff60;
+    font-style: italic;
+}
+
+.exp-card-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.exp-status-pill {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 12px;
+    border: 1px solid;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+.exp-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.exp-card-meta-divider {
+    width: 1px;
+    height: 20px;
+    flex-shrink: 0;
+    background: #ffffff26;
+}
+
+.exp-card-version {
+    white-space: nowrap;
+    font-size: 0.95rem;
+}
+
+.exp-card-updated {
+    margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.exp-card-updated-label {
+    color: #ffffff99;
+    font-size: 0.8rem;
+}
+
+.exp-card-updated time {
+    color: #ffffffd0;
+    font-size: 0.88rem;
+}
+
+/* Stats live in their own inset box, split into four columns */
+.exp-card-stats {
+    margin: auto 0 0;
+    padding: 12px 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: rgb(255 255 255 / 3%);
+    border: 1px solid var(--exp-border);
+    border-radius: 10px;
+}
+
+.exp-card-stat {
+    min-width: 0;
+    padding: 0 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.exp-card-stat + .exp-card-stat {
+    border-left: 1px solid var(--exp-border);
+}
+
+.exp-card-stat-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.exp-card-stat-top svg {
+    flex-shrink: 0;
+}
+
+.exp-card-stat-value {
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.exp-card-stat-label {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: #ffffffb0;
+    font-size: 0.85rem;
+}
+
+/* List view: one row per experience, stats box on the right */
+.exp-card--list {
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+}
+
+.exp-card--list .exp-card-top {
+    flex: 1;
+}
+
+.exp-card--list .exp-card-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.exp-card--list .exp-card-meta-divider {
+    display: none;
+}
+
+.exp-card--list .exp-card-updated {
+    margin-left: 0;
+    align-items: flex-start;
+    text-align: left;
+}
+
+.exp-card--list .exp-card-stats {
+    width: 380px;
+    flex-shrink: 0;
+    margin: 0;
+}
+
+/* Loading / error / empty states */
+.exp-state {
+    padding: 48px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+    color: #ffffffa0;
+    background: var(--exp-surface);
+    border: 1px solid var(--exp-border);
+    border-radius: 12px;
+}
+
+.exp-state-title {
+    color: #ffffff;
+    font-size: 1.07rem;
+    font-weight: 500;
+}
+
+.exp-state-icon {
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    color: #4594ff;
+    background: #1677ff26;
+    border-radius: 12px;
+}
+
+.exp-state .exp-new-button {
+    margin: 6px 0 0;
+}
+
+/* Buttons shared by the states and dialogs */
+.exp-btn {
+    padding: 9px 16px;
+    color: #ffffff;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.exp-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.exp-btn-secondary {
+    background: transparent;
+    border-color: var(--exp-input-border, #243b5f);
+}
+
+.exp-btn-secondary:not(:disabled):hover {
+    background: #ffffff10;
+}
+
+.exp-btn-primary {
+    background: #1677ff;
+}
+
+.exp-btn-primary:not(:disabled):hover {
+    background: #3b8bff;
+}
+
+.exp-btn-danger {
+    background: #dc2626;
+}
+
+.exp-btn-danger:not(:disabled):hover {
+    background: #ef4444;
+}
+
+/* Dialogs (native <dialog> in the top layer) */
+.exp-dialog {
+    width: min(520px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    padding: 0;
+    color: #ffffff;
+    background: #0a1925;
+    border: 1px solid #243b5f;
+    border-radius: 12px;
+    box-shadow: 0 24px 60px rgb(0 0 0 / 50%);
+
+    --exp-input-border: #243b5f;
+}
+
+.exp-dialog--confirm {
+    width: min(440px, calc(100vw - 32px));
+}
+
+.exp-dialog::backdrop {
+    background: rgb(1 8 20 / 70%);
+    backdrop-filter: blur(2px);
+}
+
+.exp-dialog-form {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.exp-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.exp-dialog h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.exp-dialog-close {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    color: #ffffffa0;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.exp-dialog-close:hover {
+    color: #ffffff;
+    background: #ffffff14;
+}
+
+.exp-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.exp-field label {
+    color: #ffffffc0;
+    font-size: 0.9rem;
+}
+
+.exp-field input,
+.exp-field textarea,
+.exp-field select {
+    padding: 9px 12px;
+    color: #ffffff;
+    background: #071833;
+    border: 1px solid #243b5f;
+    border-radius: 8px;
+    font: inherit;
+    color-scheme: dark;
+}
+
+.exp-field textarea {
+    resize: vertical;
+    min-height: 90px;
+}
+
+.exp-field input:focus,
+.exp-field textarea:focus,
+.exp-field select:focus {
+    outline: none;
+    border-color: #1677ff;
+    box-shadow: 0 0 0 2px rgb(22 119 255 / 15%);
+}
+
+.exp-field .invalid {
+    border-color: #ef4444;
+}
+
+.exp-field-error {
+    color: #f87171;
+    font-size: 0.82rem;
+}
+
+.exp-dialog-error {
+    padding: 8px 12px;
+    color: #fca5a5;
+    background: #ef444420;
+    border: 1px solid #ef444466;
+    border-radius: 8px;
+    font-size: 0.9rem;
+}
+
+.exp-dialog-actions {
+    padding-top: 6px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.exp-dialog-confirm-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.exp-dialog-confirm-icon {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    color: #f87171;
+    background: #ef444426;
+    border-radius: 10px;
+}
+
+.exp-dialog-text {
+    margin: 0;
+    color: #ffffffc0;
+    line-height: 1.5;
+}
+
+.exp-dialog-text strong {
+    color: #ffffff;
+}
+
+
+/* Responsive layout (viewport widths include the 250px sidebar) */
+@media (max-width: 1440px) {
+    .exp-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1200px) {
+    .exp-card--list {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+    }
+
+    .exp-card--list .exp-card-meta {
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .exp-card--list .exp-card-meta-divider {
+        display: block;
+    }
+
+    .exp-card--list .exp-card-updated {
+        margin-left: auto;
+        align-items: flex-end;
+        text-align: right;
+    }
+
+    .exp-card--list .exp-card-stats {
+        width: auto;
+    }
+}
+
+@media (max-width: 900px) {
+    .exp-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .exp-count {
+        width: 100%;
+    }
+
+    .exp-search {
+        width: 100%;
+    }
+}
+
+/* Too little room for a fixed header and an inner scroll area: fall back to
+   scrolling the whole page. */
+@media (max-width: 600px), (max-height: 560px) {
+    .exp {
+        height: auto;
+        min-height: calc(100dvh - 66px);
+    }
+
+    .exp-scroll {
+        flex: none;
+        overflow: visible;
+    }
+}
+
+@media (max-width: 600px) {
+    .exp {
+        --exp-pad: 12px;
+    }
+
+    .exp-header {
+        flex-wrap: wrap;
+    }
+
+    .exp-header-text h1 {
+        font-size: 1.7rem;
+    }
+
+    .exp-new-button {
+        margin-left: 0;
+    }
+
+    .exp-card-thumb {
+        width: 64px;
+        height: 64px;
+    }
+}
