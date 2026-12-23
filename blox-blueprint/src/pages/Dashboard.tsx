@@ -6,7 +6,7 @@ import DashboardWidgetCount from "../components/dashboard/DashboardWidgetCount";
 import "../css/main/Dashboard.css";
 import DashboardWidgetProjectStructure from "../components/dashboard/DashboardWidgetProjectStructure";
 import DashboardWidgetTaskOverview from "../components/dashboard/DashboardWidgetTaskOverview";
-import useGetActiveExperience from "../hooks/useGetActiveExperience";
+import { useExperience } from "../context/ExperienceContext";
 import DashboardWidgetUpcomingUpdate from "../components/dashboard/DashboardWidgetUpcomingUpdate";
 import DashboardWidgetRecentNotes from "../components/dashboard/DashboardWidgetRecentNotes";
 import DashboardWidgetTags from "../components/dashboard/DashboardWidgetTags";
@@ -47,7 +47,7 @@ async function fetchDashboardData(
 }
 
 function Dashboard() {
-  const activeExperience = useGetActiveExperience();
+  const { activeExperience } = useExperience();
   // The result is tagged with the experience it was fetched for, so switching
   // experiences shows the loading state instead of the previous project's data.
   const [result, setResult] = useState<{
@@ -79,8 +79,8 @@ function Dashboard() {
     isLoading ? null : (count ?? 0);
 
   return (
-    <div className="dash dash-bg">
-      <div className="dash-bg-grid" aria-hidden="true" />
+    <div className="dash page-bg">
+      <div className="page-bg-grid" aria-hidden="true" />
       <div className="dash-top-widgets">
         <DashboardWidgetCount
           icon={Box}

@@ -1,19 +1,40 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useMatch, useNavigate } from "react-router-dom";
 import { useExperience } from "../../context/ExperienceContext";
 import type { ExperienceBrief } from "../../types/experienceTypes";
-import useGetActiveExperience from "../../hooks/useGetActiveExperience";
 
 function MainProjectDropdown() {
-  const activeExperience = useGetActiveExperience();
-  const { experiences, setActiveExperience } = useExperience();
+  const {
+    activeExperience,
+    experiences,
+    experiencesStatus,
+    setActiveExperience,
+    reloadExperiences,
+  } = useExperience();
   const [isOpen, setIsOpen] = useState(false);
 
+  const loadFailed = experiencesStatus === "error";
+  let buttonLabel = activeExperience?.title ?? "No projects";
+  if (!activeExperience && loadFailed) buttonLabel = "Couldn't load projects – retry";
+  else if (!activeExperience && experiencesStatus === "loading") buttonLabel = "Loading projects…";
+
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const navigate = useNavigate();
+  const experienceMatch = useMatch("/experiences/:experienceId/*");
 
   function selectExperience(experience: ExperienceBrief) {
     setActiveExperience(experience);
     setIsOpen(false);
+
+    // On an experience-scoped page, stay on the same sub-page for the newly
+    // selected experience (/experiences/5/tasks -> /experiences/7/tasks).
+    // Pages that aren't scoped to one experience stay where they are.
+    if (experienceMatch) {
+      const rest = experienceMatch.params["*"];
+      navigate(`/experiences/${experience.id}${rest ? `/${rest}` : ""}`);
+    }
   }
 
   useEffect(() => {
@@ -50,11 +71,16 @@ function MainProjectDropdown() {
         type="button"
         aria-expanded={isOpen}
         aria-haspopup="listbox"
-        onClick={() =>
-          setIsOpen((current) => !current && activeExperience !== null)
-        }
+        title={loadFailed ? "Click to retry" : undefined}
+        onClick={() => {
+          if (loadFailed) {
+            reloadExperiences();
+            return;
+          }
+          setIsOpen((current) => !current && activeExperience !== null);
+        }}
       >
-        <span>{activeExperience?.title ?? "No projects"}</span>
+        <span>{buttonLabel}</span>
         {(experiences?.length ?? 0) > 0 && (
           <ChevronDown
             className={isOpen ? "dropdown-chevron open" : "dropdown-chevron"}

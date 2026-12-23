@@ -332,6 +332,50 @@
   );
 }
 
+/* Blueprint grid background shared by the main pages. The page root needs
+   position: relative and isolation: isolate. The grid sits on its own clipped
+   layer and moves with transform (GPU-composited), so the page root never
+   clips its content. */
+.page-bg {
+  background: var(--navy);
+}
+
+.page-bg-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.page-bg-grid::before {
+  content: "";
+  position: absolute;
+  inset: -32px 0 0 -32px;
+  background:
+    linear-gradient(rgb(16 90 190 / 16%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(16 90 190 / 16%) 1px, transparent 1px);
+  background-size: 32px 32px;
+  animation: page-grid-drift 30s linear infinite;
+  will-change: transform;
+}
+
+@keyframes page-grid-drift {
+  from {
+    transform: translate(0, 0);
+  }
+
+  to {
+    transform: translate(32px, 32px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-bg-grid::before {
+    animation: none;
+  }
+}
+
 @media (max-width: 1000px) {
   .main-navbar {
     grid-template-columns:
