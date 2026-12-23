@@ -177,22 +177,19 @@ Model relationships between components such as:
 ```
 BloxBlueprint/
 │
-├── backend/
+├── client/                 # Frontend
+│   ├── React
+│   ├── TypeScript
+│   └── Vite
+│
+├── server/                 # Backend
 │   ├── Spring Boot
 │   ├── REST API
 │   ├── Security
+│   ├── Flyway Migrations   (src/main/resources/db/migration)
 │   └── Dockerfile
 │
-├── frontend/
-│   ├── React
-│   ├── TypeScript
-│   └── Dockerfile
-│
-├── database/
-│   ├── SQL
-│   └── Flyway Migrations
-│
-├── docker-compose.yml
+├── docker-compose.yml      # PostgreSQL + API
 │
 └── README.md
 ```

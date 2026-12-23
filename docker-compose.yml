@@ -23,7 +23,7 @@ services:
 
   app:
     build:
-      context: ./BloxBlueprint
+      context: ./server
       dockerfile: Dockerfile
 
     container_name: blox-blueprint-api
