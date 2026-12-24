@@ -29,8 +29,13 @@ public class Component {
     @Column(name = "description")
     private String description;
 
+    // Roblox class name, e.g. "Script", "ModuleScript", "Folder".
     @Column(name = "c_type")
     private String type;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status")
+    private ComponentStatus status;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false, nullable = false)
@@ -62,6 +67,13 @@ public class Component {
     @OneToMany(mappedBy = "toComponent")
     private Set<ComponentLink> incomingLinks =  new HashSet<>();
 
+    @OneToMany(mappedBy = "component")
+    private Set<ComponentFunction> functions = new HashSet<>();
+
     @OneToOne(mappedBy = "component", cascade = CascadeType.ALL)
     private Note note;
+
+    public enum ComponentStatus {
+        ACTIVE, DEPRECATED, PLANNED
+    }
 }
