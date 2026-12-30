@@ -6,6 +6,13 @@ export function formatDate(iso: string): string {
   });
 }
 
+/** e.g. "May 24, 2025 at 2:38 PM" */
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso);
+  const time = date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return `${formatDate(iso)} at ${time}`;
+}
+
 function startOfDay(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }

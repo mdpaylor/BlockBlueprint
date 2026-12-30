@@ -29,6 +29,7 @@ import ExperienceCard, {
 import ExperienceFormModal from "../components/experiences/ExperienceFormModal";
 import DeleteExperienceDialog from "../components/experiences/DeleteExperienceDialog";
 import "../css/main/Experiences.css";
+import PageHeader from "../components/shared/PageHeader";
 
 const VIEW_STORAGE_KEY = "experiences.view";
 const SEARCH_DEBOUNCE_MS = 250;
@@ -271,27 +272,16 @@ function Experiences() {
   }
 
   return (
-    <div className="exp page-bg">
+    <div className="page exp page-bg">
       <div className="page-bg-grid" aria-hidden="true" />
 
-      <header className="exp-header">
-        <div className="page-bg-grid exp-header-grid" aria-hidden="true" />
-        <span className="exp-header-icon" aria-hidden="true">
-          <Gamepad2 size={28} />
-        </span>
-        <div className="exp-header-text">
-          <h1>Experiences</h1>
-          <p>Manage and organize all of your Roblox game projects.</p>
-        </div>
-        <button
-          type="button"
-          className="exp-new-button"
-          onClick={() => setModal({ kind: "create" })}
-        >
-          <Plus size={18} />
-          New Experience
-        </button>
-      </header>
+      <PageHeader
+        icon={Gamepad2}
+        title={"Experiences"}
+        description={"Manage and organize all of your Roblox game projects."}
+        onClickFunction={() => setModal({ kind: "create" })}
+        buttonText={"New Experience"}
+      />
 
       <div className="exp-toolbar">
         <span className="exp-count" aria-live="polite">

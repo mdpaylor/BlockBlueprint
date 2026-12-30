@@ -21,6 +21,12 @@ const LABELS: Record<string, string> = {
   Tool: "Tools",
 };
 
+// Singular display name for a Roblox class name, e.g. "ModuleScript" -> "Module Script",
+// "ScreenGui" -> "Screen Gui".
+export function componentTypeName(type: string): string {
+  return type.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+}
+
 // Display name for a Roblox class name, e.g. "ModuleScript" -> "Module Scripts".
 // Unknown types fall back to splitting the PascalCase name and adding an "s".
 export function componentTypeLabel(type: string): string {

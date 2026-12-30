@@ -1,0 +1,591 @@
+/* Shared shell for the main pages (Experiences, Components, ...) and the
+   PageHeader component (components/shared/PageHeader.tsx).
+
+   Page root markup:
+     <div className="page page-bg">
+       <div className="page-bg-grid" aria-hidden="true" />
+       <PageHeader ... />
+       ...
+     </div>
+
+   The page is exactly the viewport height (minus the 66px navbar), so the
+   header stays put and each page decides which inner area scrolls. */
+.page {
+    height: calc(100dvh - 66px);
+    position: relative;
+    isolation: isolate;
+    --page-pad: 24px;
+    --page-border: #ffffff1f;
+    /* Used by the shared toolbar, states and dialogs below. The exp- prefix is
+       historical; they started on the Experiences page. */
+    --exp-border: #ffffff1f;
+    --exp-surface: #0a1925;
+    --exp-input-bg: #071833;
+    --exp-input-border: #ffffff26;
+    padding: var(--page-pad);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Calmer version of the shared grid background (MainLayout.css): a soft blue
+   glow at the top, and the grid dimmed and faded out toward the bottom right. */
+.page.page-bg {
+    background:
+        radial-gradient(ellipse 80% 50% at 15% 0%, rgb(22 80 180 / 18%), transparent 70%),
+        #030c22;
+}
+
+.page .page-bg-grid {
+    opacity: 0.45;
+    -webkit-mask-image: radial-gradient(ellipse 90% 80% at 80% 100%, black, transparent 80%);
+    mask-image: radial-gradient(ellipse 90% 80% at 80% 100%, black, transparent 80%);
+}
+
+.page a:focus-visible,
+.page button:focus-visible,
+.exp-dialog button:focus-visible {
+    outline: 2px solid #1677ff;
+    outline-offset: 2px;
+}
+
+/* ---------- PageHeader ----------
+   The class names keep their original exp- prefix because PageHeader started
+   life on the Experiences page. */
+
+/* Header strip: a second grid layer that fills from the page's top edge down to
+   the divider. It is pushed out by the page padding so its origin matches the
+   page grid, which keeps the lines aligned and the drift in sync. */
+.page .exp-header-grid {
+    inset: calc(-1 * var(--page-pad)) calc(-1 * var(--page-pad)) 0;
+    opacity: 0.45;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+/* Header, with a divider underneath */
+.exp-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--page-border, #ffffff1f);
+}
+
+.exp-header-icon {
+    width: 62px;
+    height: 62px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    color: #4594ff;
+    background: linear-gradient(145deg, #12366e, #0a1f42);
+    border: 1px solid #1677ff4d;
+    border-radius: 14px;
+}
+
+.exp-header-icon svg {
+    width: 34px;
+    height: 34px;
+}
+
+.exp-header-text h1 {
+    margin: 0;
+    font-size: 2.2rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.exp-header-text p {
+    margin: 6px 0 0;
+    color: #ffffffc0;
+    font-size: 1.05rem;
+}
+
+/* Primary "New ..." button; also used outside the header (e.g. empty states). */
+.exp-new-button {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 22px;
+    color: #ffffff;
+    background: #1677ff;
+    border: 0;
+    border-radius: 10px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgb(22 119 255 / 30%);
+    transition: background-color 0.15s;
+}
+
+.exp-new-button svg {
+    width: 20px;
+    height: 20px;
+}
+
+.exp-new-button:hover {
+    background: #3b8bff;
+}
+
+/* ---------- Toolbar (shared) ---------- */
+/* Toolbar: a plain row, no panel behind it */
+.exp-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.exp-count {
+    margin-right: auto;
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.exp-search {
+    width: min(340px, 100%);
+    min-height: 40px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #94a3b8;
+    background: #071833;
+    border: 1px solid var(--exp-input-border);
+    border-radius: 8px;
+}
+
+.exp-search:focus-within {
+    border-color: #1677ff;
+    box-shadow: 0 0 0 2px rgb(22 119 255 / 15%);
+}
+
+.exp-search input {
+    min-width: 0;
+    flex: 1;
+    color: #ffffff;
+    background: transparent;
+    border: 0;
+    outline: none;
+    font: inherit;
+}
+
+.exp-search input::placeholder {
+    color: #7c8aa0;
+}
+
+/* Native select with our own chevron (and optional leading icon) */
+.exp-select {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 150px;
+}
+
+.exp-select--sort {
+    min-width: 180px;
+}
+
+.exp-select select {
+    width: 100%;
+    min-height: 40px;
+    padding: 0 38px 0 14px;
+    color: #ffffff;
+    background: #071833;
+    border: 1px solid var(--exp-input-border);
+    border-radius: 8px;
+    font: inherit;
+    appearance: none;
+    color-scheme: dark;
+    cursor: pointer;
+}
+
+.exp-select--sort select {
+    padding-left: 42px;
+}
+
+.exp-select select:focus-visible {
+    outline: none;
+    border-color: #1677ff;
+    box-shadow: 0 0 0 2px rgb(22 119 255 / 15%);
+}
+
+.exp-select option {
+    background: #071833;
+}
+
+.exp-select-icon,
+.exp-select-chevron {
+    position: absolute;
+    color: #cbd5e1;
+    pointer-events: none;
+}
+
+.exp-select-icon {
+    left: 14px;
+}
+
+.exp-select-chevron {
+    right: 12px;
+}
+
+.exp-view-toggle {
+    padding: 3px;
+    display: flex;
+    gap: 3px;
+    background: #071833;
+    border: 1px solid var(--exp-input-border);
+    border-radius: 8px;
+}
+
+.exp-view-toggle button {
+    width: 36px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    color: #94a3b8;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.exp-view-toggle button:hover {
+    color: #ffffff;
+}
+
+.exp-view-toggle button[aria-pressed="true"] {
+    color: #6ea8ff;
+    background: #1677ff26;
+    border-color: #1677ff;
+}
+
+/* ---------- Action menu (⋮) (shared) ---------- */
+.exp-card-menu {
+    position: relative;
+    z-index: 2;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.exp-card-menu-button {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    color: #ffffffc0;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.exp-card-menu-button:hover,
+.exp-card-menu-button[aria-expanded="true"] {
+    color: #ffffff;
+    background: #ffffff14;
+}
+
+.exp-card-menu-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    min-width: 140px;
+    padding: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: #071833;
+    border: 1px solid #243b5f;
+    border-radius: 8px;
+    box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
+}
+
+.exp-card-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    color: #ffffff;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.exp-card-menu-item:hover {
+    background: rgb(22 119 255 / 15%);
+}
+
+.exp-card-menu-item.danger {
+    color: #f87171;
+}
+
+.exp-card-menu-item.danger:hover {
+    background: #ef444426;
+}
+
+/* ---------- States, buttons and dialogs (shared) ---------- */
+/* Loading / error / empty states */
+.exp-state {
+    padding: 48px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+    color: #ffffffa0;
+    background: var(--exp-surface);
+    border: 1px solid var(--exp-border);
+    border-radius: 12px;
+}
+
+.exp-state-title {
+    color: #ffffff;
+    font-size: 1.07rem;
+    font-weight: 500;
+}
+
+.exp-state-icon {
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    color: #4594ff;
+    background: #1677ff26;
+    border-radius: 12px;
+}
+
+.exp-state .exp-new-button {
+    margin: 6px 0 0;
+}
+
+/* Buttons shared by the states and dialogs */
+.exp-btn {
+    padding: 9px 16px;
+    color: #ffffff;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.exp-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.exp-btn-secondary {
+    background: transparent;
+    border-color: var(--exp-input-border, #243b5f);
+}
+
+.exp-btn-secondary:not(:disabled):hover {
+    background: #ffffff10;
+}
+
+.exp-btn-primary {
+    background: #1677ff;
+}
+
+.exp-btn-primary:not(:disabled):hover {
+    background: #3b8bff;
+}
+
+.exp-btn-danger {
+    background: #dc2626;
+}
+
+.exp-btn-danger:not(:disabled):hover {
+    background: #ef4444;
+}
+
+/* Dialogs (native <dialog> in the top layer) */
+.exp-dialog {
+    width: min(520px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    padding: 0;
+    color: #ffffff;
+    background: #0a1925;
+    border: 1px solid #243b5f;
+    border-radius: 12px;
+    box-shadow: 0 24px 60px rgb(0 0 0 / 50%);
+
+    --exp-input-border: #243b5f;
+}
+
+.exp-dialog--confirm {
+    width: min(440px, calc(100vw - 32px));
+}
+
+.exp-dialog::backdrop {
+    background: rgb(1 8 20 / 70%);
+    backdrop-filter: blur(2px);
+}
+
+.exp-dialog-form {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.exp-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.exp-dialog h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.exp-dialog-close {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    color: #ffffffa0;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.exp-dialog-close:hover {
+    color: #ffffff;
+    background: #ffffff14;
+}
+
+.exp-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.exp-field label {
+    color: #ffffffc0;
+    font-size: 0.9rem;
+}
+
+.exp-field input,
+.exp-field textarea,
+.exp-field select {
+    padding: 9px 12px;
+    color: #ffffff;
+    background: #071833;
+    border: 1px solid #243b5f;
+    border-radius: 8px;
+    font: inherit;
+    color-scheme: dark;
+}
+
+.exp-field textarea {
+    resize: vertical;
+    min-height: 90px;
+}
+
+.exp-field input:focus,
+.exp-field textarea:focus,
+.exp-field select:focus {
+    outline: none;
+    border-color: #1677ff;
+    box-shadow: 0 0 0 2px rgb(22 119 255 / 15%);
+}
+
+.exp-field .invalid {
+    border-color: #ef4444;
+}
+
+.exp-field-error {
+    color: #f87171;
+    font-size: 0.82rem;
+}
+
+.exp-dialog-error {
+    padding: 8px 12px;
+    color: #fca5a5;
+    background: #ef444420;
+    border: 1px solid #ef444466;
+    border-radius: 8px;
+    font-size: 0.9rem;
+}
+
+.exp-dialog-actions {
+    padding-top: 6px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.exp-dialog-confirm-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.exp-dialog-confirm-icon {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    color: #f87171;
+    background: #ef444426;
+    border-radius: 10px;
+}
+
+.exp-dialog-text {
+    margin: 0;
+    color: #ffffffc0;
+    line-height: 1.5;
+}
+
+.exp-dialog-text strong {
+    color: #ffffff;
+}
+
+/* ---------- Responsive ---------- */
+
+/* Too little room for a fixed header plus an inner scroll area: let the whole
+   page scroll instead. Pages switch their scroll area back to normal flow. */
+@media (max-width: 600px), (max-height: 560px) {
+    .page {
+        height: auto;
+        min-height: calc(100dvh - 66px);
+    }
+}
+
+@media (max-width: 900px) {
+    .exp-count,
+    .exp-search {
+        width: 100%;
+    }
+}
+
+@media (max-width: 600px) {
+    .page {
+        --page-pad: 12px;
+    }
+
+    .exp-header {
+        flex-wrap: wrap;
+    }
+
+    .exp-header-text h1 {
+        font-size: 1.7rem;
+    }
+
+    .exp-new-button {
+        margin-left: 0;
+    }
+}

@@ -3,7 +3,9 @@ package com.bloxblueprint.bloxblueprint.services.component;
 import com.bloxblueprint.bloxblueprint.dtos.component.ComponentLinkRequestDto;
 import com.bloxblueprint.bloxblueprint.dtos.component.ComponentRequestDto;
 import com.bloxblueprint.bloxblueprint.dtos.component.ComponentSummaryDto;
+import com.bloxblueprint.bloxblueprint.dtos.component.ComponentDetailDto;
 import com.bloxblueprint.bloxblueprint.entities.Component;
+import com.bloxblueprint.bloxblueprint.entities.ComponentFunction;
 import com.bloxblueprint.bloxblueprint.entities.ComponentLink;
 import com.bloxblueprint.bloxblueprint.entities.Experience;
 import com.bloxblueprint.bloxblueprint.entities.Tag;
@@ -14,12 +16,14 @@ import com.bloxblueprint.bloxblueprint.repositories.ComponentRepository;
 import com.bloxblueprint.bloxblueprint.repositories.TagRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static com.bloxblueprint.bloxblueprint.entities.ComponentLink.ComponentLinkRelationshipType.USES;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,6 +38,7 @@ class ComponentServiceTest {
     private static final long EXPERIENCE_ID = 1L;
 
     private ComponentRepository componentRepository;
+    private ComponentFunctionRepository componentFunctionRepository;
     private ComponentLinkRepository componentLinkRepository;
     private TagRepository tagRepository;
     private ComponentService componentService;
@@ -42,7 +47,7 @@ class ComponentServiceTest {
     @BeforeEach
     void setUp() {
         componentRepository = mock(ComponentRepository.class);
-        ComponentFunctionRepository componentFunctionRepository = mock(ComponentFunctionRepository.class);
+        componentFunctionRepository = mock(ComponentFunctionRepository.class);
         componentLinkRepository = mock(ComponentLinkRepository.class);
         tagRepository = mock(TagRepository.class);
         componentService = new ComponentService(
@@ -157,6 +162,74 @@ class ComponentServiceTest {
         verify(componentLinkRepository, never()).delete(any());
     }
 
+    // ---------- Duplicate ----------
+
+    @Test
+    void duplicatesTheSubtreeWithItsFunctionsAndLinks() {
+        Component folder = component(1, "Folder", null);
+        Component script = component(2, "Script", folder);
+        Component module = component(3, "ModuleScript", null); // outside the subtree
+        when(componentRepository.findAllByExperienceIdWithTags(EXPERIENCE_ID))
+                .thenReturn(List.of(folder, script, module));
+
+        AtomicLong nextId = new AtomicLong(100);
+        when(componentRepository.save(any(Component.class))).thenAnswer(call -> {
+            Component saved = call.getArgument(0);
+            saved.setId(nextId.getAndIncrement());
+            return saved;
+        });
+        when(componentFunctionRepository.save(any(ComponentFunction.class))).thenAnswer(call -> {
+            ComponentFunction saved = call.getArgument(0);
+            saved.setId(nextId.getAndIncrement());
+            return saved;
+        });
+
+        // The child function comes back first: its parent must still be copied before it.
+        ComponentFunction start = function(10, script, null);
+        ComponentFunction step = function(11, script, start);
+        when(componentFunctionRepository.findAllByComponent_IdIn(anyCollection()))
+                .thenReturn(List.of(step, start));
+        when(componentLinkRepository.findAllFrom(anyCollection()))
+                .thenReturn(List.of(link(20, script, module), link(21, script, folder)));
+
+        ComponentDetailDto copy = componentService.duplicateComponent(experience, folder);
+
+        ArgumentCaptor<Component> components = ArgumentCaptor.forClass(Component.class);
+        verify(componentRepository, times(2)).save(components.capture());
+        Component folderCopy = components.getAllValues().get(0);
+        Component scriptCopy = components.getAllValues().get(1);
+        assertThat(copy.id()).isEqualTo(folderCopy.getId());
+        assertThat(folderCopy.getTitle()).isEqualTo("Folder 1 (Copy)");
+        assertThat(folderCopy.getParent()).isNull();
+        assertThat(scriptCopy.getTitle()).isEqualTo("Script 2");
+        assertThat(scriptCopy.getParent()).isSameAs(folderCopy);
+
+        ArgumentCaptor<ComponentFunction> functions = ArgumentCaptor.forClass(ComponentFunction.class);
+        verify(componentFunctionRepository, times(2)).save(functions.capture());
+        assertThat(functions.getAllValues())
+                .extracting(ComponentFunction::getTitle)
+                .containsExactly("start", "step");
+        assertThat(functions.getAllValues()).allMatch(f -> f.getComponent() == scriptCopy);
+        assertThat(functions.getAllValues().get(1).getParentFunction()).isSameAs(functions.getAllValues().get(0));
+
+        // A link into the copied subtree points at the copy; one outside keeps its target.
+        ArgumentCaptor<ComponentLink> links = ArgumentCaptor.forClass(ComponentLink.class);
+        verify(componentLinkRepository, times(2)).save(links.capture());
+        assertThat(links.getAllValues())
+                .extracting(ComponentLink::getFromComponent, ComponentLink::getToComponent)
+                .containsExactly(tuple(scriptCopy, module), tuple(scriptCopy, folderCopy));
+    }
+
+    @Test
+    void rejectsDuplicatingARobloxService() {
+        Component workspace = component(1, "Workspace", null);
+
+        assertThatThrownBy(() -> componentService.duplicateComponent(experience, workspace))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e ->
+                        assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+        verify(componentRepository, never()).save(any());
+    }
+
     // ---------- List ----------
 
     @Test
@@ -213,6 +286,15 @@ class ComponentServiceTest {
         component.setParent(parent);
         component.setCreatedAt(LocalDateTime.now().minusDays(id));
         return component;
+    }
+
+    private static ComponentFunction function(long id, Component component, ComponentFunction parent) {
+        ComponentFunction function = new ComponentFunction();
+        function.setId(id);
+        function.setTitle(parent == null ? "start" : "step");
+        function.setComponent(component);
+        function.setParentFunction(parent);
+        return function;
     }
 
     private static ComponentLink link(long id, Component from, Component to) {

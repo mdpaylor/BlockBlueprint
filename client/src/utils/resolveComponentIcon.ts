@@ -12,6 +12,9 @@ for (const [path, url] of Object.entries(iconModules)) {
   iconsByType[type] = url;
 }
 
+/** Roblox class names we have an icon for, A–Z; used to suggest types in forms. */
+export const KNOWN_COMPONENT_TYPES: string[] = Object.keys(iconsByType).sort();
+
 export type ComponentIconResult =
   | { kind: "image"; src: string }
   | { kind: "icon"; Icon: LucideIcon };

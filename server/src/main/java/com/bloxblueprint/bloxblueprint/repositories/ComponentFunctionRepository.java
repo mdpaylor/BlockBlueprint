@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,6 +16,9 @@ public interface ComponentFunctionRepository extends JpaRepository<ComponentFunc
     Optional<ComponentFunction> findByIdAndComponent_Id(long id, long componentId);
 
     List<ComponentFunction> findAllByComponent_IdOrderByCreatedAtAscIdAsc(long componentId);
+
+    // Functions of several components at once (duplicating a subtree).
+    List<ComponentFunction> findAllByComponent_IdIn(Collection<Long> componentIds);
 
     // Bulk delete; the database cascades to child functions (V2).
     @Modifying(flushAutomatically = true, clearAutomatically = true)
