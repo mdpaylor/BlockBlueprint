@@ -1,5 +1,6 @@
 package com.bloxblueprint.bloxblueprint.controllers;
 
+import com.bloxblueprint.bloxblueprint.exceptions.FieldValidationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -27,5 +28,15 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("errors", errors));
+    }
+
+    /** Service-level field rules, in the same shape as @Valid failures. */
+    @ExceptionHandler(FieldValidationException.class)
+    public ResponseEntity<Map<String, Map<String, String>>> handleFieldValidation(
+            FieldValidationException exception
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("errors", Map.of(exception.getField(), exception.getMessage())));
     }
 }
