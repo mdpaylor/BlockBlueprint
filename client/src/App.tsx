@@ -7,6 +7,7 @@ import ExperienceLayout from "./layouts/ExperienceLayout";
 import Dashboard from "./pages/Dashboard";
 import DashboardLanding from "./pages/DashboardLanding";
 import Experiences from "./pages/Experiences";
+import Components from "./pages/Components";
 
 function App() {
   return (
@@ -21,8 +22,12 @@ function App() {
           <Route path="/dashboard" element={<DashboardLanding />} />
           <Route path="/experiences" element={<Experiences />} />
 
-          <Route path="/experiences/:experienceId" element={<ExperienceLayout />}>
+          <Route
+            path="/experiences/:experienceId"
+            element={<ExperienceLayout />}
+          >
             <Route path="dashboard" element={<Dashboard />} />
+            <Route path="components" element={<Components />} />
           </Route>
         </Route>
       </Routes>

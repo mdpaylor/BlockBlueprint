@@ -171,6 +171,79 @@ public class ComponentService {
         componentRepository.deleteByIdBulk(component.getId());
     }
 
+    /**
+     * Copies the component and everything inside it, like Duplicate in Roblox
+     * Studio: the copy sits under the same parent, its title gets " (Copy)",
+     * and every copied component keeps its description, type, status, tags and
+     * functions (with their nesting). Outgoing links are copied too, pointing
+     * at the copy when their target was copied along with it; incoming links
+     * from outside are not. All or nothing, in one transaction.
+     * <p>
+     * Roblox services (and the other parts of a place Studio won't duplicate)
+     * are rejected with 400.
+     */
+    @Transactional
+    public ComponentDetailDto duplicateComponent(Experience experience, Component original) {
+        if (NON_DUPLICABLE_TYPES.contains(original.getType()))
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, original.getType() + " can't be duplicated");
+
+        // The subtree, parents before children.
+        Map<Long, List<Component>> childrenOf = new HashMap<>();
+        for (Component c : componentRepository.findAllByExperienceIdWithTags(experience.getId()))
+            if (c.getParent() != null)
+                childrenOf.computeIfAbsent(c.getParent().getId(), id -> new ArrayList<>()).add(c);
+
+        List<Component> subtree = new ArrayList<>();
+        Set<Long> seen = new HashSet<>();
+        Deque<Component> queue = new ArrayDeque<>(List.of(original));
+        while (!queue.isEmpty()) {
+            Component c = queue.poll();
+            if (!seen.add(c.getId()))
+                continue; // guards against a cycle in bad data
+            subtree.add(c);
+            queue.addAll(childrenOf.getOrDefault(c.getId(), List.of()));
+        }
+
+        // Components. IDENTITY ids are assigned on save, so children can point at their parent's copy.
+        Map<Long, Component> copyOf = new HashMap<>();
+        for (Component source : subtree) {
+            boolean isRoot = source.getId() == original.getId();
+
+            Component copy = new Component();
+            copy.setExperience(experience);
+            copy.setParent(isRoot ? source.getParent() : copyOf.get(source.getParent().getId()));
+            copy.setTitle(isRoot ? copyTitle(source.getTitle()) : source.getTitle());
+            copy.setDescription(source.getDescription());
+            copy.setType(source.getType());
+            copy.setStatus(source.getStatus());
+            copy.getTags().addAll(source.getTags());
+
+            copyOf.put(source.getId(), componentRepository.save(copy));
+        }
+
+        // Functions, parents before children so each copy can point at its parent's copy.
+        Map<Long, ComponentFunction> sourceFunctions = new HashMap<>();
+        for (ComponentFunction f : componentFunctionRepository.findAllByComponent_IdIn(copyOf.keySet()))
+            sourceFunctions.put(f.getId(), f);
+
+        Map<Long, ComponentFunction> functionCopyOf = new HashMap<>();
+        for (ComponentFunction f : sourceFunctions.values())
+            copyFunction(f, sourceFunctions, copyOf, functionCopyOf);
+
+        // Outgoing links.
+        for (ComponentLink source : componentLinkRepository.findAllFrom(copyOf.keySet())) {
+            ComponentLink link = new ComponentLink();
+            link.setFromComponent(copyOf.get(source.getFromComponent().getId()));
+            link.setToComponent(copyOf.getOrDefault(source.getToComponent().getId(), source.getToComponent()));
+            link.setRelationshipType(source.getRelationshipType());
+            componentLinkRepository.save(link);
+        }
+
+        componentRepository.flush();
+        return getComponent(copyOf.get(original.getId()));
+    }
+
     // ---------- Functions ----------
 
     @Transactional(readOnly = true)
@@ -272,6 +345,53 @@ public class ComponentService {
     }
 
     // ---------- Helpers ----------
+
+    private static final int TITLE_MAX = 255;
+    private static final String COPY_SUFFIX = " (Copy)";
+
+    /**
+     * The core of every Roblox place. Studio won't duplicate these (services
+     * are singletons), so neither do we. The client hides Duplicate for the
+     * same list (client/src/utils/componentTree.ts).
+     */
+    private static final Set<String> NON_DUPLICABLE_TYPES = Set.of(
+            "Workspace", "Players", "Lighting", "MaterialService", "ServerScriptService",
+            "ReplicatedFirst", "ReplicatedStorage", "ServerStorage", "StarterGui", "StarterPack",
+            "StarterPlayer", "Teams", "SoundService", "TextChatService",
+            "StarterPlayerScripts", "StarterCharacterScripts", "Terrain");
+
+    private static String copyTitle(String title) {
+        return title.length() + COPY_SUFFIX.length() <= TITLE_MAX
+                ? title + COPY_SUFFIX
+                : title.substring(0, TITLE_MAX - COPY_SUFFIX.length()) + COPY_SUFFIX;
+    }
+
+    /** Copies {@code source} onto its component's copy, copying its parent function first. */
+    private ComponentFunction copyFunction(
+            ComponentFunction source,
+            Map<Long, ComponentFunction> sourceFunctions,
+            Map<Long, Component> componentCopyOf,
+            Map<Long, ComponentFunction> functionCopyOf
+    ) {
+        ComponentFunction existing = functionCopyOf.get(source.getId());
+        if (existing != null)
+            return existing;
+
+        ComponentFunction parent = source.getParentFunction();
+        ComponentFunction parentCopy = parent != null && sourceFunctions.containsKey(parent.getId())
+                ? copyFunction(sourceFunctions.get(parent.getId()), sourceFunctions, componentCopyOf, functionCopyOf)
+                : null;
+
+        ComponentFunction copy = new ComponentFunction();
+        copy.setComponent(componentCopyOf.get(source.getComponent().getId()));
+        copy.setTitle(source.getTitle());
+        copy.setDescription(source.getDescription());
+        copy.setParentFunction(parentCopy);
+
+        ComponentFunction saved = componentFunctionRepository.save(copy);
+        functionCopyOf.put(source.getId(), saved);
+        return saved;
+    }
 
     private void applyRequest(Experience experience, Component component, ComponentRequestDto request) {
         component.setTitle(request.title().trim());

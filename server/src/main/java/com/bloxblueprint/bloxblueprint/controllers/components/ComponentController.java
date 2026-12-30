@@ -119,6 +119,29 @@ public class ComponentController {
         return ResponseEntity.ok(componentService.setTags(experience, component, request.tagIds()));
     }
 
+    /**
+     * Deep copy, like Studio's Duplicate: the component and everything inside
+     * it, next to the original. 400 for Roblox services, which can't be duplicated.
+     */
+    @PostMapping("/{componentId}/duplicate")
+    public ResponseEntity<ComponentDetailDto> duplicateComponent(
+            Authentication authentication,
+            @PathVariable long experienceId,
+            @PathVariable long componentId,
+            UriComponentsBuilder uriBuilder
+    ) {
+        Experience experience = requireExperience(authentication, experienceId);
+        Component component = componentService.requireComponent(experience, componentId);
+        ComponentDetailDto created = componentService.duplicateComponent(experience, component);
+
+        var location = uriBuilder
+                .path("/api/experiences/{experienceId}/components/{id}")
+                .buildAndExpand(experienceId, created.id())
+                .toUri();
+
+        return ResponseEntity.created(location).body(created);
+    }
+
     // ---------- Functions ----------
 
     @GetMapping("/{componentId}/functions")
