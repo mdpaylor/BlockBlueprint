@@ -45,6 +45,11 @@ public class Component {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    // Starter Roblox services are created with false; everything else is deletable.
+    @Builder.Default
+    @Column(name = "is_deletable", nullable = false)
+    private boolean isDeletable = true;
+
     @ManyToOne
     @JoinColumn(name = "experience_id", nullable = false)
     private Experience experience;

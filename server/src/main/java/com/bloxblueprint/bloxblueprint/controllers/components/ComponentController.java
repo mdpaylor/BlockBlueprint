@@ -7,6 +7,7 @@ import com.bloxblueprint.bloxblueprint.services.component.ComponentService;
 import com.bloxblueprint.bloxblueprint.services.experience.ExperienceAccessService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -93,7 +94,10 @@ public class ComponentController {
         return ResponseEntity.ok(componentService.updateComponent(experience, component, request));
     }
 
-    /** Child components, functions, links and tag rows are deleted with it (V2 cascades). */
+    /**
+     * Child components, functions, links and tag rows are deleted with it (V2 cascades).
+     * 409 for starter components that can't be deleted (Roblox services, Camera, Terrain, ...).
+     */
     @DeleteMapping("/{componentId}")
     public ResponseEntity<Void> deleteComponent(
             Authentication authentication,
@@ -101,9 +105,11 @@ public class ComponentController {
             @PathVariable long componentId
     ) {
         Component component = requireComponent(authentication, experienceId, componentId);
-        componentService.deleteComponent(component);
 
-        return ResponseEntity.noContent().build();
+        if (componentService.deleteComponent(component))
+            return ResponseEntity.noContent().build();
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).build();
     }
 
     @PutMapping("/{componentId}/tags")

@@ -839,6 +839,17 @@ button.comp-add-button:hover {
     gap: 12px;
 }
 
+.comp-field-hint {
+    color: #ffffff80;
+    font-size: 13px;
+}
+
+.exp-dialog .exp-field input:disabled,
+.exp-dialog .exp-field select:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 /* ---------- Responsive (viewport widths include the 250px sidebar) ---------- */
 @media (max-width: 1440px) {
     .comp-panels {

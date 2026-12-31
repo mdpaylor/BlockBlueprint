@@ -11,6 +11,8 @@ import java.util.List;
  *
  * @param matches false for a parent folder that is only included so a filtered
  *                tree still shows where its matching children live
+ * @param deletable false for core Roblox components (services, Camera, ...), which
+ *                  also can't change type or be moved
  */
 public record ComponentSummaryDto(
         long id,
@@ -21,6 +23,7 @@ public record ComponentSummaryDto(
         List<TagDto> tags,
         int childCount,
         LocalDateTime lastUpdated,
-        boolean matches
+        boolean matches,
+        boolean deletable
 ) {
 }

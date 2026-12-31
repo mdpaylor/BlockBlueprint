@@ -30,6 +30,8 @@ export type ComponentSummary = {
     childCount: number;
     lastUpdated: string;
     matches: boolean;
+    /** False for core Roblox components (services, Camera, ...): no delete, type and parent locked. */
+    deletable: boolean;
 };
 
 export type ComponentFunction = {
@@ -63,6 +65,7 @@ export type ComponentDetail = {
     links: ComponentLink[];
     createdAt: string;
     lastUpdated: string;
+    deletable: boolean;
 };
 
 /** Leaving tagIds out keeps the component's current tags on update. */

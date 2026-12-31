@@ -483,7 +483,7 @@ function ComponentsView({ experienceId, experienceTitle }: ComponentsViewProps) 
               onSelect={select}
               onEdit={() => setModal({ kind: "edit", component: detail })}
               onDuplicate={canDuplicate(detail) ? () => handleDuplicate(detail.id) : undefined}
-              onDelete={() => setModal({ kind: "delete", component: detail })}
+              onDelete={detail.deletable ? () => setModal({ kind: "delete", component: detail }) : undefined}
               onChanged={reloadAll}
             />
           ) : (

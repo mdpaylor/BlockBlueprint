@@ -9,9 +9,11 @@ import com.bloxblueprint.bloxblueprint.entities.*;
 import com.bloxblueprint.bloxblueprint.repositories.ExperienceRepository;
 import com.bloxblueprint.bloxblueprint.repositories.UpdateRepository;
 import com.bloxblueprint.bloxblueprint.repositories.UserRepository;
+import com.bloxblueprint.bloxblueprint.services.component.ComponentService;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
@@ -33,6 +35,7 @@ public class ExperienceService {
     private ExperienceRepository experienceRepository;
     private UpdateRepository updateRepository;
     private UserRepository userRepository;
+    private ComponentService componentService;
 
     // ---------- Experiences page (CRUD) ----------
 
@@ -71,6 +74,8 @@ public class ExperienceService {
         return toDto(row, latestReleasedVersions(List.of(row.id())).get(row.id()));
     }
 
+    /** Also creates the starter Roblox tree, in the same transaction: if seeding fails, so does the create. */
+    @Transactional
     public ExperienceDto createExperience(String username, ExperienceRequestDto request) {
         User user = userRepository
                 .findByUsername(username)
@@ -85,7 +90,10 @@ public class ExperienceService {
                 ? request.status()
                 : Experience.ExperienceStatus.PLANNED);
 
-        return getExperience(experienceRepository.save(experience));
+        Experience savedExperience = experienceRepository.save(experience);
+        componentService.createStarterComponents(savedExperience);
+
+        return getExperience(savedExperience);
     }
 
     public ExperienceDto updateExperience(Experience experience, ExperienceRequestDto request) {

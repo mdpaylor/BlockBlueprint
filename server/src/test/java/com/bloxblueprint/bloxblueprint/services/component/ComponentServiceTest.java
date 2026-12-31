@@ -162,6 +162,100 @@ class ComponentServiceTest {
         verify(componentLinkRepository, never()).delete(any());
     }
 
+    // ---------- Starter structure ----------
+
+    @Test
+    void seedsTheStarterStructure() {
+        when(componentRepository.save(any(Component.class))).thenAnswer(call -> call.getArgument(0));
+
+        componentService.createStarterComponents(experience);
+
+        ArgumentCaptor<Component> saved = ArgumentCaptor.forClass(Component.class);
+        verify(componentRepository, times(StarterComponents.ALL.size())).save(saved.capture());
+        assertThat(saved.getAllValues())
+                .extracting(Component::getTitle, Component::getType,
+                        c -> c.getParent() != null ? c.getParent().getTitle() : null,
+                        Component::isDeletable)
+                .containsExactlyElementsOf(StarterComponents.ALL.stream()
+                        .map(s -> tuple(s.title(), s.type(), s.parentTitle(), s.deletable()))
+                        .toList());
+        assertThat(saved.getAllValues()).allSatisfy(c -> {
+            assertThat(c.getExperience()).isSameAs(experience);
+            assertThat(c.getStatus()).isEqualTo(Component.ComponentStatus.ACTIVE);
+            assertThat(c.getDescription()).isNull();
+            assertThat(c.getTags()).isEmpty();
+        });
+
+        // The shape issue #41 asks for: 14 top-level services, player scripts under StarterPlayer.
+        assertThat(saved.getAllValues())
+                .filteredOn(c -> c.getParent() == null)
+                .extracting(Component::getType)
+                .containsExactly("Workspace", "Players", "Lighting", "MaterialService", "ReplicatedFirst",
+                        "ReplicatedStorage", "ServerScriptService", "ServerStorage", "StarterGui",
+                        "StarterPack", "StarterPlayer", "Teams", "SoundService", "TextChatService");
+        assertThat(saved.getAllValues())
+                .filteredOn(c -> c.getParent() != null && c.getParent().getTitle().equals("StarterPlayer"))
+                .extracting(Component::getType)
+                .containsExactlyInAnyOrder("StarterPlayerScripts", "StarterCharacterScripts");
+    }
+
+    @Test
+    void doesNotSeedAnExperienceTwice() {
+        when(componentRepository.existsByExperience_IdAndTypeIn(EXPERIENCE_ID, StarterComponents.SERVICE_TYPES))
+                .thenReturn(true);
+
+        componentService.createStarterComponents(experience);
+
+        verify(componentRepository, never()).save(any());
+    }
+
+    // ---------- Core components ----------
+
+    @Test
+    void componentsAreDeletableByDefault() {
+        assertThat(new Component().isDeletable()).isTrue();
+    }
+
+    @Test
+    void rejectsChangingTheTypeOfACoreComponent() {
+        Component workspace = core(1, "Workspace", null);
+
+        assertThatThrownBy(() -> componentService.updateComponent(
+                experience, workspace, request("Folder", null, null)))
+                .isInstanceOfSatisfying(FieldValidationException.class, e ->
+                        assertThat(e.getField()).isEqualTo("type"));
+    }
+
+    @Test
+    void rejectsMovingACoreComponent() {
+        Component workspace = core(1, "Workspace", null);
+        Component camera = core(2, "Camera", workspace);
+        Component folder = component(3, "Folder", null);
+        stubFind(folder);
+
+        assertThatThrownBy(() -> componentService.updateComponent(
+                experience, camera, request("Camera", folder.getId(), null)))
+                .isInstanceOfSatisfying(FieldValidationException.class, e ->
+                        assertThat(e.getField()).isEqualTo("parentId"));
+    }
+
+    @Test
+    void stillRenamesACoreComponent() {
+        Component workspace = core(1, "Workspace", null);
+
+        componentService.updateComponent(experience, workspace, request("Workspace", null, null));
+
+        assertThat(workspace.getTitle()).isEqualTo("Workspace title");
+    }
+
+    @Test
+    void refusesToDeleteACoreComponent() {
+        Component workspace = core(1, "Workspace", null);
+
+        assertThat(componentService.deleteComponent(workspace)).isFalse();
+        verify(componentRepository, never()).deleteByIdBulk(anyLong());
+    }
+
     // ---------- Duplicate ----------
 
     @Test
@@ -285,6 +379,12 @@ class ComponentServiceTest {
         component.setExperience(experience);
         component.setParent(parent);
         component.setCreatedAt(LocalDateTime.now().minusDays(id));
+        return component;
+    }
+
+    private Component core(long id, String type, Component parent) {
+        Component component = component(id, type, parent);
+        component.setDeletable(false);
         return component;
     }
 

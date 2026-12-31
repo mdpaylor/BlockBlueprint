@@ -12,6 +12,7 @@ import java.util.List;
  *                   parent (empty for a top-level component); the component
  *                   itself is not included
  * @param links      links in both directions; see {@link ComponentLinkDto#direction()}
+ * @param deletable  false for core Roblox components, which also can't change type or be moved
  */
 public record ComponentDetailDto(
         long id,
@@ -25,6 +26,7 @@ public record ComponentDetailDto(
         List<ComponentFunctionDto> functions,
         List<ComponentLinkDto> links,
         LocalDateTime createdAt,
-        LocalDateTime lastUpdated
+        LocalDateTime lastUpdated,
+        boolean deletable
 ) {
 }
