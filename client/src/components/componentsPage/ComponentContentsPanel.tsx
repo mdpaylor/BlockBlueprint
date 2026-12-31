@@ -49,7 +49,9 @@ function ComponentContentsPanel({
     if (canDuplicate(folder)) {
       menuItems.push({ label: "Duplicate", icon: Copy, onSelect: () => onDuplicate(folder) });
     }
-    menuItems.push({ label: "Delete", icon: Trash2, onSelect: () => onDelete(folder), danger: true });
+    if (folder.deletable) {
+      menuItems.push({ label: "Delete", icon: Trash2, onSelect: () => onDelete(folder), danger: true });
+    }
   }
 
   const pathOf = (component: ComponentSummary) =>

@@ -125,7 +125,8 @@ public class ComponentService {
                 functions,
                 getLinks(component),
                 component.getCreatedAt(),
-                lastUpdated(component)
+                lastUpdated(component),
+                component.isDeletable()
         );
     }
 
@@ -139,6 +140,30 @@ public class ComponentService {
                 : Component.ComponentStatus.ACTIVE);
 
         return getComponent(componentRepository.save(component));
+    }
+
+    /**
+     * Creates the starter Roblox tree ({@link StarterComponents#ALL}) for a new
+     * experience: all ACTIVE, no description, no tags. Does nothing if the
+     * experience already has any of the services, so it never seeds twice.
+     */
+    @Transactional
+    public void createStarterComponents(Experience experience) {
+        if (componentRepository.existsByExperience_IdAndTypeIn(experience.getId(), StarterComponents.SERVICE_TYPES))
+            return;
+
+        Map<String, Component> byTitle = new HashMap<>();
+        for (StarterComponents.StarterComponent starter : StarterComponents.ALL) {
+            Component component = new Component();
+            component.setExperience(experience);
+            component.setTitle(starter.title());
+            component.setType(starter.type());
+            component.setStatus(Component.ComponentStatus.ACTIVE);
+            component.setDeletable(starter.deletable());
+            component.setParent(starter.parentTitle() != null ? byTitle.get(starter.parentTitle()) : null);
+
+            byTitle.put(starter.title(), componentRepository.save(component));
+        }
     }
 
     @Transactional
@@ -167,8 +192,12 @@ public class ComponentService {
      * monetizations that pointed at it.
      */
     @Transactional
-    public void deleteComponent(Component component) {
+    public boolean deleteComponent(Component component) {
+        if (!component.isDeletable()) return false;
+
         componentRepository.deleteByIdBulk(component.getId());
+
+        return true;
     }
 
     /**
@@ -394,6 +423,14 @@ public class ComponentService {
     }
 
     private void applyRequest(Experience experience, Component component, ComponentRequestDto request) {
+        if (!component.isDeletable()) {
+            // Core Roblox components (services, Camera, Terrain, ...) keep their type and place.
+            if (!request.type().trim().equals(component.getType()))
+                throw new FieldValidationException("type", "Core Roblox components can't change type");
+            if (!Objects.equals(request.parentId(), parentIdOf(component)))
+                throw new FieldValidationException("parentId", "Core Roblox components can't be moved");
+        }
+
         component.setTitle(request.title().trim());
         component.setDescription(request.description());
         component.setType(request.type().trim());
@@ -533,7 +570,8 @@ public class ComponentService {
                 sortedTags(component),
                 childCount,
                 lastUpdated(component),
-                matches
+                matches,
+                component.isDeletable()
         );
     }
 

@@ -40,7 +40,11 @@ function DeleteComponentDialog({
         onDeleted(component.id);
         return;
       }
-      setError("Couldn't delete the component. Please try again.");
+      setError(
+        response.status === 409
+          ? "This is a core part of the project and can't be deleted."
+          : "Couldn't delete the component. Please try again.",
+      );
     } catch (e) {
       console.error("Error deleting component", e);
       setError("Couldn't reach the server. Please try again.");

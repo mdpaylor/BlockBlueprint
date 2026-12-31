@@ -61,6 +61,8 @@ function ComponentFormModal({
   onSaved,
 }: ComponentFormModalProps) {
   const isNew = component === null;
+  // Core Roblox components keep their type and place (the server enforces this too).
+  const isCore = component !== null && !component.deletable;
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   // The list rows have no description; when editing from one, load it.
@@ -238,6 +240,7 @@ function ComponentFormModal({
               placeholder="e.g. Script"
               autoComplete="off"
               spellCheck={false}
+              disabled={isCore}
               onChange={(event) => setType(event.target.value)}
               {...fieldProps("type")}
             />
@@ -272,6 +275,7 @@ function ComponentFormModal({
           <select
             id="comp-parent"
             value={parentId}
+            disabled={isCore}
             onChange={(event) => setParentId(event.target.value)}
             {...fieldProps("parentId")}
           >
@@ -283,6 +287,9 @@ function ComponentFormModal({
             ))}
           </select>
           {fieldError("parentId")}
+          {isCore && (
+            <span className="comp-field-hint">Core Roblox components can't change type or move.</span>
+          )}
         </div>
 
         <div className="exp-field">

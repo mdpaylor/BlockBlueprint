@@ -38,7 +38,8 @@ type ComponentDetailPanelProps = {
   onEdit: () => void;
   /** Left out for components that can't be duplicated (Roblox services). */
   onDuplicate?: () => void;
-  onDelete: () => void;
+  /** Left out for core components, which can't be deleted. */
+  onDelete?: () => void;
   /** Call after a function or link changed, so the page reloads. */
   onChanged: () => void;
 };
@@ -94,7 +95,7 @@ function ComponentDetailPanel({
 
   const menuItems: ActionMenuItem[] = [{ label: "Edit", icon: Pencil, onSelect: onEdit }];
   if (onDuplicate) menuItems.push({ label: "Duplicate", icon: Copy, onSelect: onDuplicate });
-  menuItems.push({ label: "Delete", icon: Trash2, onSelect: onDelete, danger: true });
+  if (onDelete) menuItems.push({ label: "Delete", icon: Trash2, onSelect: onDelete, danger: true });
 
   return (
     <section className="comp-panel comp-detail" aria-label={`${detail.title} details`}>
